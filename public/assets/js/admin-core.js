@@ -146,8 +146,8 @@ window.MZ = (() => {
     [null, 'KPI'], ['kpi', 'KPI 요약'], ['kpi/traffic', '방문 분석'], ['kpi/pages', '페이지·클릭'], ['kpi/content', '인기 정보'], ['kpi/members', '고객·회원'],
     [null, '대관 고객'], ['inquiries', '문의 관리'], ['leads', '소개서 요청'], ['quotes', '견적 관리'], ['bookings', '예약·일정'], ['customers', '고객 관리'],
     [null, '공간 파트너'], ['partners', '입점 문의'], ['hosts', '호스트'], ['settlements', '정산'],
-    [null, '사이트 콘텐츠'], ['venues', '지점 정보'], ['photos', '사진'], ['files', '공간소개서'], ['cases', '대관 사례'], ['faqs', 'FAQ·이용 안내'], ['rates', '요금표'],
-    [null, '운영'], ['settings', '설정'],
+    [null, '사이트 콘텐츠'], ['venues', '지점 정보'], ['photos', '사진'], ['files', '공간소개서'], ['cases', '대관 사례'], ['articles', '대관 가이드 글'], ['faqs', 'FAQ·이용 안내'], ['rates', '요금표'],
+    [null, '운영'], ['seo', '검색 노출'], ['settings', '설정'],
   ];
   const BADGE_KEY = { inquiries: 'inquiries', leads: 'leads', partners: 'partners', hosts: 'hosts' };
 

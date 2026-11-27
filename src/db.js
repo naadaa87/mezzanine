@@ -1,4 +1,5 @@
 import { DEFAULTS, SEED_MEDIA, SEED_MEDIA_V2, SEED_MEDIA_V3, SEED_MEDIA_VERSION } from './seed.js';
+import { DEFAULT_ARTICLES } from './seo-content.js';
 import { fetchDriveImage, imageSize } from './drive.js';
 import { parseJson, nowIso } from './util.js';
 
@@ -276,6 +277,8 @@ function withDefaults(o = {}) {
     guide: o.guide || DEFAULTS.guide,
     rates: Array.isArray(o.rates) ? o.rates : DEFAULTS.rates,
     host_notices: Array.isArray(o.host_notices) ? o.host_notices : [],
+    // 대관 가이드 글(관리자에서 저장하기 전에는 seo-content.js 기본값)
+    articles: Array.isArray(o.articles) ? o.articles : DEFAULT_ARTICLES,
     partner: { ...DEFAULTS.partner, ...(o.partner || {}) },
     media: {},
   };

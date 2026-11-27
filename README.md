@@ -49,6 +49,16 @@ wrangler.jsonc  Cloudflare 설정 (D1 연결 포함)
 - 추가 관리자 계정과 비밀번호 변경은 관리자 → 설정에서 합니다.
 - 새 문의 알림은 설정의 "알림 받을 주소"에 슬랙·디스코드 수신 웹훅 주소를 넣으면 켜집니다.
 
+## 검색 노출(SEO·AI 검색)
+
+- 검색용 페이지: 행사별 대관 안내 `/rental`, `/rental/{popup-store|exhibition|brand-event|corporate-event|party|performance|market|shooting|short-term}`, 대관 가이드 `/journal`, `/journal/{글 주소}`, 메자닌 소개 `/about`, 사례 상세 `/cases/{id}`
+- 행사별 안내 문구와 기본 글은 `src/seo-content.js`. 글은 관리자 → 대관 가이드 글에서 쓰고 고치며, 저장하면 D1 값이 기본값을 대신합니다.
+- 지점별 검색 제목·설명·위치 소개는 `src/seed.js`의 `seo` 항목(관리자 → 지점 정보 → 검색 노출에서 수정)
+- 구조화 데이터(JSON-LD)·sitemap·RSS·llms.txt·IndexNow는 `src/seo.js`. 공개 페이지 라우팅은 `src/render/router.js`
+- 검색용 파일: `/sitemap.xml`(이미지 포함), `/rss.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, IndexNow 열쇠 `/{INDEXNOW_KEY}.txt`
+- 지점·사례·FAQ·글·설정을 저장하면 바뀐 주소를 IndexNow(빙·네이버)로 자동으로 알립니다. 대표 주소가 https 도메인일 때만 보냅니다.
+- 관리자 → 검색 노출: 네이버·구글·빙 소유 확인 값, 전체 페이지 알리기, 등록할 곳 체크리스트, 페이지별 검색 결과 미리 보기
+
 ## 로컬 실행
 
 ```

@@ -1,8 +1,11 @@
 import { esc } from '../util.js';
 import { wordmark } from './wordmark.js';
+import { RENTAL_PAGES } from '../seo-content.js';
+import { siteOf, ldGraph, breadcrumbLd } from '../seo.js';
 
 const NAV = [
   { href: '/venues', label: '공간 찾기', key: 'venues' },
+  { href: '/rental', label: '행사별 대관', key: 'rental' },
   { href: '/cases', label: '대관 사례', key: 'cases' },
   { href: '/brochure', label: '공간소개서', key: 'brochure' },
   { href: '/guide', label: '이용 안내', key: 'guide' },
@@ -20,13 +23,19 @@ export const defaultShareImage = (content) => {
   return m && m.length ? `/media/${m[0].id}` : '/assets/img/og.png';
 };
 
-export function page({ content, origin, path, title, description, body, active = '', jsonLd = null, scripts = [], noindex = false, image = '', bar = true }) {
+// 첫 화면(홈) 제목. 검색 결과 제목으로 보이므로 브랜드와 핵심 검색어를 함께 둡니다.
+export const HOME_TITLE = '메자닌 서울 | 서울 통건물 대관 · 팝업스토어 · 행사 · 파티 · 전시 공간';
+
+export function page({ content, origin, path, title, description, body, active = '', jsonLd = null, scripts = [], noindex = false, image = '', imageAlt = '', bar = true, crumbs = null, type = 'website', published = '', modified = '', fullTitle: ft = '' }) {
   const s = content.settings;
-  const site = (s.site_url || origin || '').replace(/\/$/, '');
-  const fullTitle = title ? `${title} | ${s.brand}` : `${s.brand} | 공간에 여백을, 경험에 깊이를`;
+  const site = siteOf(content, origin);
+  const fullTitle = ft || (title ? `${title} | ${s.brand}` : HOME_TITLE);
   const desc = description || s.description;
   const ch = s.channels || {};
   const shareImg = image || defaultShareImage(content);
+  const isDefaultImg = shareImg === '/assets/img/og.png';
+  const seo = s.seo || {};
+  const graph = ldGraph([...(Array.isArray(jsonLd) ? jsonLd : [jsonLd]), noindex ? null : breadcrumbLd(site, crumbs)]);
 
   return `<!doctype html>
 <html lang="ko">
@@ -35,22 +44,35 @@ export function page({ content, origin, path, title, description, body, active =
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(desc)}">
-${noindex ? '<meta name="robots" content="noindex">' : ''}
+<meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'}">
+${seo.google ? `<meta name="google-site-verification" content="${esc(seo.google)}">` : ''}
+${seo.naver ? `<meta name="naver-site-verification" content="${esc(seo.naver)}">` : ''}
+${seo.bing ? `<meta name="msvalidate.01" content="${esc(seo.bing)}">` : ''}
 <link rel="canonical" href="${esc(site + path)}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="${type === 'article' ? 'article' : 'website'}">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="${esc(s.brand)}">
-<meta property="og:title" content="${esc(fullTitle)}">
+<meta property="og:title" content="${esc(title || fullTitle)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(site + path)}">
 <meta property="og:image" content="${esc(site)}${esc(shareImg)}">
+${isDefaultImg ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' : ''}
+<meta property="og:image:alt" content="${esc(imageAlt || title || s.brand)}">
+${type === 'article' && published ? `<meta property="article:published_time" content="${esc(published)}T09:00:00+09:00">` : ''}
+${type === 'article' && (modified || published) ? `<meta property="article:modified_time" content="${esc(modified || published)}T09:00:00+09:00">` : ''}
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title || fullTitle)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${esc(site)}${esc(shareImg)}">
 <meta name="theme-color" content="#ffffff">
+<meta name="format-detection" content="telephone=no">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/logo.png">
+<link rel="alternate" type="application/rss+xml" title="${esc(s.brand)} 대관 가이드" href="${esc(site)}/rss.xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/assets/css/site.css?v=7">
-${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>` : ''}
+<link rel="stylesheet" href="/assets/css/site.css?v=8">
+${graph ? `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body${bar ? ' class="has-bar"' : ''}>
 <a class="skip" href="#main">본문으로 건너뛰기</a>
@@ -82,18 +104,24 @@ ${body}
       <ul>${content.venues.map((v) => `<li><a href="/venues/${esc(v.slug)}">${esc(v.name)}${v.status === 'coming' ? ' <small>오픈 예정</small>' : ''}</a></li>`).join('')}</ul>
     </div>
     <div class="foot-col">
+      <h2>행사별 대관</h2>
+      <ul>${RENTAL_PAGES.map((r) => `<li><a href="/rental/${r.slug}">${esc(r.label)} 대관</a></li>`).join('')}</ul>
+    </div>
+    <div class="foot-col">
       <h2>대관</h2>
       <ul>
         <li><a href="/inquiry">견적 요청</a></li>
         <li><a href="/brochure">공간소개서 받기</a></li>
         <li><a href="/my">내 문의 조회</a></li>
         <li><a href="/cases">대관 사례</a></li>
+        <li><a href="/journal">대관 가이드</a></li>
         <li><a href="/guide">이용 안내</a></li>
       </ul>
     </div>
     <div class="foot-col">
-      <h2>파트너</h2>
+      <h2>메자닌</h2>
       <ul>
+        <li><a href="/about">메자닌 소개</a></li>
         <li><a href="/host">공간 파트너 모집</a></li>
         <li><a href="/host/center">호스트센터</a></li>
       </ul>
@@ -119,9 +147,9 @@ ${bar ? `<nav class="mbar" aria-label="빠른 문의">
   <a class="mbar-main" href="/inquiry">견적 요청</a>
   ${ch.kakao ? `<a class="mbar-sub" href="${esc(ch.kakao)}" target="_blank" rel="noopener">카카오톡</a>` : `<a class="mbar-sub" href="/my">내 문의 조회</a>`}
 </nav>` : ''}
-<script src="/assets/js/track.js?v=7" defer></script>
-<script src="/assets/js/site.js?v=7" defer></script>
-${scripts.map((src) => `<script src="${src}?v=7" defer></script>`).join('\n')}
+<script src="/assets/js/track.js?v=8" defer></script>
+<script src="/assets/js/site.js?v=8" defer></script>
+${scripts.map((src) => `<script src="${src}?v=8" defer></script>`).join('\n')}
 <script defer src="https://choisijun.com/k1.js" integrity="sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6" crossorigin="anonymous"></script>
 </body>
 </html>`;

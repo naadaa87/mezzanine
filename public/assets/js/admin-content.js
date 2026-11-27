@@ -96,6 +96,12 @@
             <label class="f"><span>공간소개서 PDF 드라이브 링크 <small>링크가 있는 모든 사용자 공유</small></span><input type="url" name="brochure" value="${esc(v.brochure || '')}"></label><label class="f"><span>지점 인스타그램</span><input type="url" name="instagram" value="${esc(v.instagram || '')}"></label></div>
           <label class="f"><span>드라이브 영상 ID <small>쉼표로 구분</small></span><input type="text" name="drive_videos" value="${esc((v.drive_videos || []).join(', '))}"></label>
         </section>
+        <section class="card"><h2>검색 노출 <small>네이버·구글 검색 결과에 보이는 제목과 설명</small></h2>
+          <label class="f"><span>검색 제목 <small>지역과 행사 종류를 앞에. 뒤에 “| 메자닌 서울”이 붙습니다</small></span><input type="text" name="seo_title" maxlength="80" value="${esc(v.seo?.title || '')}" placeholder="메자닌 삼성 · 삼성동 통건물 대관 (강남 팝업·파티·기업 행사)"></label>
+          <label class="f"><span>검색 설명 <small>80~160자. 위치, 규모, 잘 맞는 행사, 가까운 역</small></span><textarea name="seo_description" rows="3" maxlength="200">${esc(v.seo?.description || '')}</textarea></label>
+          <label class="f"><span>위치 소개 <small>공간 소개 아래에 보이는 문단. 동네, 역, 주로 여는 행사</small></span><textarea name="seo_intro" rows="3" maxlength="400">${esc(v.seo?.intro || '')}</textarea></label>
+          <label class="f"><span>검색어 <small>쉼표로 구분. 구조화 데이터에 들어갑니다</small></span><input type="text" name="seo_keywords" value="${esc((v.seo?.keywords || []).join(', '))}"></label>
+        </section>
         <div class="savebar"><button type="button" class="btn btn-danger" id="v-del" style="margin-right:auto">지점 삭제</button><button class="btn btn-point" type="submit">저장</button></div>
       </form>`;
     main.addEventListener('click', (e) => {
@@ -113,6 +119,7 @@
         headline: d.headline.trim(), summary: d.summary.trim(), stats: readKv('v-stats').slice(0, 4), buildings: textToBuildings(d.buildings, v.buildings), linked: !!d.linked, courtyard: !!d.courtyard,
         zone_options: commas(d.zone_options), features: lines(d.features), uses: commas(d.uses), access: readKv('v-access'), parking: d.parking.trim(), video: d.video.trim(),
         map: { naver: d.map_naver.trim(), kakao: d.map_kakao.trim() }, brochure: d.brochure.trim(), instagram: d.instagram.trim(), drive_videos: commas(d.drive_videos),
+        seo: { ...(v.seo || {}), title: d.seo_title.trim(), description: d.seo_description.trim(), intro: d.seo_intro.trim(), keywords: commas(d.seo_keywords) },
       });
       try { await saveContent('venues', venues); } catch (ex) { toast(ex.message, true); }
     });

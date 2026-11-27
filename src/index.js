@@ -5,10 +5,12 @@ import { serveCalendar } from './ics.js';
 import { handlePublicApi, serveMedia, serveVideoPoster, serveBrochure } from './api-public.js';
 import { handleHostApi } from './api-host.js';
 import { trackable, trackView, handleBeacon, pruneVisits } from './track.js';
-import { brochurePage, brochureErrorPage, hostPage } from './render/growth.js';
+import { brochureErrorPage } from './render/growth.js';
 import { handleAdminApi } from './api-admin.js';
 import { html } from './render/layout.js';
-import { homePage, venuesPage, venuePage, casesPage, inquiryPage, myPage, guidePage, notFoundPage } from './render/pages.js';
+import { myPage, notFoundPage } from './render/pages.js';
+import { renderPublic } from './render/router.js';
+import { siteOf, sitemapXml, rssXml, llmsTxt, INDEXNOW_KEY } from './seo.js';
 
 let lastPending = 0;
 
@@ -91,35 +93,30 @@ export default {
         if (r.res) return r.res;
         return html(brochureErrorPage(content, origin, r.error), 404, { 'cache-control': 'no-store' });
       }
-      if (p === '/brochure') return html(brochurePage(content, origin, url.searchParams.get('venue') || ''));
-      if (p === '/host') return html(hostPage(content, origin));
-
-      if (p === '/') return html(homePage(content, origin));
-      if (p === '/venues') return html(venuesPage(content, origin, url.searchParams.get('type') || ''));
-      const vm = p.match(/^\/venues\/([a-z0-9-]+)$/);
-      if (vm) {
-        const v = content.venues.find((x) => x.slug === vm[1]);
-        if (v) return html(venuePage(content, origin, v));
-      }
-      if (p === '/cases') return html(casesPage(content, origin));
-      if (p === '/inquiry') return html(inquiryPage(content, origin));
       if (p === '/my') return html(myPage(content, origin), 200, { 'cache-control': 'no-store' });
-      if (p === '/guide') return html(guidePage(content, origin));
+      const pageHtml = renderPublic(content, origin, p, url);
+      if (pageHtml) return html(pageHtml);
 
+      const site = siteOf(content, origin);
+      const text = (body, type = 'text/plain') => new Response(body, { headers: { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'public, max-age=3600' } });
       if (p === '/robots.txt') {
-        const site = (content.settings.site_url || origin).replace(/\/$/, '');
-        return new Response(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /my\nDisallow: /host/center\nDisallow: /brochure/download\nDisallow: /cdn-cgi/\n\nSitemap: ${site}/sitemap.xml\n`, {
-          headers: { 'content-type': 'text/plain; charset=utf-8' },
-        });
+        // 모든 검색 로봇(네이버 Yeti, Googlebot, Bingbot, AI 검색 로봇 포함)에 공개 페이지를 엽니다
+        return text(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /my\nDisallow: /host/center\nDisallow: /brochure/download\nDisallow: /calendar/\nDisallow: /cdn-cgi/\n\nSitemap: ${site}/sitemap.xml\nSitemap: ${site}/rss.xml\n`);
       }
       if (p === '/sitemap.xml') {
-        const site = (content.settings.site_url || origin).replace(/\/$/, '');
-        const paths = ['/', '/venues', ...content.venues.map((v) => `/venues/${v.slug}`), '/cases', '/guide', '/brochure', '/inquiry', '/host'];
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
-          .map((x) => `  <url><loc>${site}${x}</loc></url>`)
-          .join('\n')}\n</urlset>\n`;
-        return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
+        let dates = {};
+        if (content.dbReady) {
+          try {
+            const rs = await env.DB.prepare('SELECT k, updated_at FROM content').all();
+            dates = Object.fromEntries(rs.results.map((r) => [r.k, r.updated_at]));
+          } catch { dates = {}; }
+        }
+        return text(sitemapXml(content, site, dates), 'application/xml');
       }
+      if (p === '/rss.xml') return text(rssXml(content, site), 'application/rss+xml');
+      if (p === '/llms.txt') return text(llmsTxt(content, site, false), 'text/markdown');
+      if (p === '/llms-full.txt') return text(llmsTxt(content, site, true), 'text/markdown');
+      if (p === `/${INDEXNOW_KEY}.txt`) return text(INDEXNOW_KEY);
 
       // 정적 파일(관리자 화면 등)은 assets에서 찾고, 없으면 404 페이지
       if (env.ASSETS) {

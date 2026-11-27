@@ -63,9 +63,9 @@ export function brochurePage(content, origin) {
       </div>
     </div></section>`;
   return page({
-    content, origin, path: '/brochure', title: '공간소개서 받기', active: 'brochure', scripts: ['/assets/js/brochure.js'], bar: false,
-    description: '메자닌 서울 공간소개서 2026(PDF). 삼성·북가좌·한남·응암 네 지점의 층별 사진과 도면, 대관 사례, 진행 순서, 오시는 길을 담았습니다.',
-    image: B.cover,
+    content, origin, path: '/brochure', title: '공간소개서 받기 · 메자닌 서울 대관 소개서(PDF)', active: 'brochure', scripts: ['/assets/js/brochure.js'], bar: false,
+    description: '메자닌 서울 공간소개서 2026(PDF). 삼성·북가좌·한남·응암 네 지점의 층별 사진과 도면, 대관 사례, 진행 순서, 오시는 길을 담았습니다. 연락처를 남기면 바로 내려받을 수 있습니다.',
+    image: B.cover, imageAlt: B.name, crumbs: [{ name: '공간소개서', path: '/brochure' }],
     body,
   });
 }
@@ -216,7 +216,7 @@ export function hostPage(content, origin) {
       </aside>
     </div></section>`;
   return page({
-    content, origin, path: '/host', title: '공간 파트너 · 호스트', active: 'host', scripts: ['/assets/js/partner.js'], bar: false,
+    content, origin, path: '/host', title: '공간 파트너 모집 · 건물주 공실 통건물 대관 운영', active: 'host', scripts: ['/assets/js/partner.js'], bar: false, crumbs: [{ name: '공간 파트너', path: '/host' }],
     description: '비어 있는 통건물을 메자닌 대관 공간으로. 공간 기획, 대관 영업, 현장 운영, 매출 정산까지 메자닌이 맡습니다. 건물주 입점 문의.',
     body,
   });

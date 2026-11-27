@@ -2,6 +2,9 @@ import { esc } from '../util.js';
 import { page, coverOf, venueBy, statusChip, ARROW, KIND_LABEL } from './layout.js';
 import { sectionSVG } from './diagram.js';
 import { EVENT_TYPES, OPTION_LIST, BUDGETS, SITE_BROCHURE } from '../seed.js';
+import { RENTAL_PAGES } from '../seo-content.js';
+import { siteOf, orgLd, websiteLd, venueLd, venueId, faqLd, articlesOf, josa } from '../seo.js';
+import { rentalTiles, articleCards, crumbNav } from './seo-pages.js';
 
 const PROCESS = [
   ['문의 접수', '지점과 일정, 행사 내용을 적어 문의를 남깁니다. 접수번호가 바로 발급됩니다.'],
@@ -94,11 +97,11 @@ function caseCard(content, c) {
   const v = venueBy(content, c.venue);
   const cover = coverOf(content, 'case', c.id, c.video);
   return `<article class="case">
-    <a class="case-media${cover ? '' : ' is-empty'}" href="/cases#${esc(c.id)}" tabindex="-1" aria-hidden="true">${
+    <a class="case-media${cover ? '' : ' is-empty'}" href="/cases/${esc(c.id)}" tabindex="-1" aria-hidden="true">${
       cover ? `<img src="${esc(cover.sm)}" alt="" loading="lazy" decoding="async" width="${cover.w || 480}" height="${cover.h || 360}">` : `<span>${esc(c.type || '')}</span>`
     }</a>
     <p class="case-meta">${v ? esc(short(v)) : ''}${c.date ? `<span>${esc(c.date)}</span>` : ''}</p>
-    <h3 class="case-title"><a href="/cases#${esc(c.id)}">${esc(c.title)}</a></h3>
+    <h3 class="case-title"><a href="/cases/${esc(c.id)}">${esc(c.title)}</a></h3>
     <p class="case-sum">${esc(c.summary)}</p>
   </article>`;
 }
@@ -184,10 +187,10 @@ function hcaseCard(content, c) {
   const v = venueBy(content, c.venue);
   const cover = coverOf(content, 'case', c.id, c.video);
   return `<article class="hcase">
-    <a class="hcase-fig${cover ? '' : ' is-empty'}" href="/cases#${esc(c.id)}" tabindex="-1" aria-hidden="true">${cover ? `<img src="${esc(cover.sm)}" alt="" loading="lazy" decoding="async">` : esc(c.type || '')}</a>
+    <a class="hcase-fig${cover ? '' : ' is-empty'}" href="/cases/${esc(c.id)}" tabindex="-1" aria-hidden="true">${cover ? `<img src="${esc(cover.sm)}" alt="" loading="lazy" decoding="async">` : esc(c.type || '')}</a>
     <div class="hcase-body">
       <p class="hcase-meta">${esc([c.type, v ? short(v) : ''].filter(Boolean).join(' · '))}</p>
-      <h3><a href="/cases#${esc(c.id)}">${esc(c.title)}</a></h3>
+      <h3><a href="/cases/${esc(c.id)}">${esc(c.title)}</a></h3>
       ${c.date ? `<p class="hcase-date">${esc(c.date)}</p>` : ''}
       <p class="hcase-sum">${esc(c.summary)}</p>
     </div>
@@ -237,7 +240,7 @@ export function homePage(content, origin) {
       </div>
       ${tiles.length ? `<div class="mosaic${tiles.length < 3 ? ' is-two' : ''}">${tiles.map((t, i) => `<a class="mosaic-item" href="/venues/${esc(t.v.slug)}"><img src="${esc(i === 0 ? t.big : t.sm)}" alt="${esc(t.v.name)}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async"><span class="mosaic-label">${esc(t.v.name)}</span></a>`).join('')}</div>` : ''}
     </div>
-    <div class="wrap hx-chips">${typeChips()}</div>
+    <div class="wrap hx-chips"><nav class="chips" aria-label="행사 종류로 공간 찾기">${RENTAL_PAGES.map((r) => `<a href="/rental/${esc(r.slug)}">${esc(r.label)}</a>`).join('')}</nav></div>
   </section>`;
 
   const venueSec = `<section class="sec" aria-labelledby="h-venues">
@@ -258,13 +261,13 @@ export function homePage(content, origin) {
   </section>` : '';
 
   const staged = mediaOf(content, 'site:use');
-  const CAP_TYPE = [['팝업', '팝업스토어'], ['전시', '전시'], ['모임', '브랜드·기업 행사'], ['워크숍', '브랜드·기업 행사'], ['파티', '네트워킹·파티'], ['공연', '공연·쇼케이스'], ['마켓', '마켓'], ['촬영', '촬영']];
+  const CAP_TYPE = [['팝업', 'popup-store'], ['전시', 'exhibition'], ['모임', 'corporate-event'], ['워크숍', 'corporate-event'], ['파티', 'party'], ['공연', 'performance'], ['마켓', 'market'], ['촬영', 'shooting']];
   const types = staged.length ? `<section class="sec sec-tone" aria-labelledby="h-types" id="types">
     <div class="wrap">
       <div class="sec-head"><h2 id="h-types">행사별 추천</h2><p>공간을 어떻게 쓸 수 있는지 보여 주는 연출 이미지입니다. 실제 행사는 아래 사례에서 볼 수 있습니다.</p></div>
       <div class="types">${staged.slice(0, 3).map((m) => {
         const t = (CAP_TYPE.find(([k]) => (m.caption || '').includes(k)) || [])[1] || '';
-        return `<a class="type-card" href="${t ? `/venues?type=${encodeURIComponent(t)}` : '/venues'}">
+        return `<a class="type-card" href="${t ? `/rental/${t}` : '/rental'}">
           <span class="type-fig">${imgTag(m, { alt: m.caption || '활용 예시' })}${kindTag(m)}</span>
           <h3>${esc(m.caption || '활용 예시')}</h3>
           <p>맞는 공간 보기 ${ARROW}</p>
@@ -302,6 +305,43 @@ export function homePage(content, origin) {
     </div>
   </section>`;
 
+  const rentalSec = `<section class="sec" aria-labelledby="h-rental">
+    <div class="wrap">
+      <div class="sec-head sec-head-row">
+        <div><h2 id="h-rental">행사별 대관 안내</h2><p>행사 종류마다 잘 맞는 지점과 준비할 것을 정리했습니다.</p></div>
+        <a class="arrow-link" href="/rental">전체 보기 ${ARROW}</a>
+      </div>
+      ${rentalTiles(content)}
+    </div>
+  </section>`;
+
+  const arts = articlesOf(content).slice(0, 3);
+  const journalSec = arts.length ? `<section class="sec" aria-labelledby="h-journal">
+    <div class="wrap">
+      <div class="sec-head sec-head-row">
+        <div><h2 id="h-journal">대관 가이드</h2><p>공간 고르기부터 견적, 답사, 운영까지 행사를 준비할 때 알아두면 좋은 내용입니다.</p></div>
+        <a class="arrow-link" href="/journal">글 전체 보기 ${ARROW}</a>
+      </div>
+      ${articleCards(content, arts)}
+    </div>
+  </section>` : '';
+
+  const size = (v) => v.stats.filter((x) => ['규모', '건물'].includes(x.label)).map((x) => x.value)[0] || '';
+  const aboutSec = `<section class="sec" aria-labelledby="h-about">
+    <div class="wrap about-box">
+      <div>
+        <h2 id="h-about">메자닌 서울은 이런 곳입니다</h2>
+        <p>메자닌 서울은 서울의 통건물을 팝업스토어, 전시, 브랜드 행사, 파티 공간으로 대관합니다. ${esc(openVenues.map((v) => short(v)).join(', '))} 세 지점이 운영 중이고${coming.length ? ` ${esc(coming.map((v) => short(v)).join(', '))} 지점이 오픈을 준비하고 있습니다` : ''}. 어느 지점이든 건물이나 층 전체를 한 팀이 쓰기 때문에 입구부터 마지막 공간까지 행사에 맞게 꾸밀 수 있습니다.</p>
+        <p class="links"><a class="arrow-link" href="/about">메자닌 소개 ${ARROW}</a></p>
+      </div>
+      <dl class="rows">
+        ${openVenues.map((v) => `<div><dt><a href="/venues/${esc(v.slug)}">${esc(v.name)}</a></dt><dd>${esc(v.district)} · ${esc(size(v))}${v.access[0] ? ` · ${esc(v.access[0].label)} ${esc(v.access[0].value)}` : ''}</dd></div>`).join('')}
+        <div><dt>대관 방식</dt><dd>건물·층 전체 단독 대관, 동·층 단위 부분 대관</dd></div>
+        <div><dt>견적</dt><dd>지점, 공간, 일정, 행사 성격에 따라 건별 견적</dd></div>
+      </dl>
+    </div>
+  </section>`;
+
   const process = `<section class="sec sec-tone" aria-labelledby="h-process">
     <div class="wrap">
       <div class="sec-head"><h2 id="h-process">대관은 이렇게 진행됩니다</h2></div>
@@ -311,17 +351,14 @@ export function homePage(content, origin) {
 
   const cta = ctaBand('일정이 정해졌다면,<br>날짜부터 확인해 보세요.', '지점과 날짜, 대략의 규모만 적어 주셔도 됩니다. 접수 후 내 문의 조회에서 견적과 답변을 확인할 수 있습니다.', '', '견적 요청하기');
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Organization',
-    name: s.brand,
-    alternateName: s.brand_en,
-    url: (s.site_url || origin) + '/',
-    slogan: '공간에 여백을, 경험에 깊이를.',
-    sameAs: Object.values(s.channels || {}).filter(Boolean),
-  };
+  const site = siteOf(content, origin);
+  const jsonLd = [
+    orgLd(content, site),
+    websiteLd(content, site),
+    ...openVenues.map((v) => venueLd(content, site, v)),
+  ];
 
-  return page({ content, origin, path: '/', title: '', body: hero + venueSec + compare + types + caseSec + ctas + process + cta, jsonLd, scripts: ['/assets/js/search.js'] });
+  return page({ content, origin, path: '/', title: '', description: '서울 삼성동·북가좌동·한남동의 통건물 대관 공간 메자닌. 팝업스토어, 전시, 브랜드 행사, 기업 행사, 파티, 공연, 마켓, 촬영을 위해 건물이나 층 전체를 단독으로 빌려 쓰세요. 지점별 규모와 예약 가능일을 바로 확인할 수 있습니다.', body: hero + venueSec + rentalSec + compare + types + caseSec + ctas + journalSec + aboutSec + process + cta, jsonLd, scripts: ['/assets/js/search.js'] });
 }
 
 // ── 공간 목록 ─────────────────────────────────────────────────
@@ -332,9 +369,10 @@ export function venuesPage(content, origin, type = '') {
   const fit = t ? openVenues.filter((v) => matchesType(v, t)) : [];
   const list = t ? [...fit, ...openVenues.filter((v) => !fit.includes(v)), ...venues.filter((v) => v.status !== 'open')] : venues;
   const body = `<section class="phead"><div class="wrap">
+      ${crumbNav([{ name: '공간 찾기', path: '/venues' }])}
       <p class="en" lang="en">SPACES</p>
       <h1>공간 찾기</h1>
-      <p>메자닌 서울의 통건물 공간입니다. 행사 종류로 골라 보고, 건물 구성과 위치를 비교해 보세요.</p>
+      <p>메자닌 서울의 통건물 대관 공간입니다. 강남 삼성동, 서대문 북가좌동, 용산 한남동 지점을 행사 종류로 골라 보고, 건물 구성과 위치를 비교해 보세요.</p>
     </div></section>
     <section class="sec sec-tight"><div class="wrap">
       ${typeChips(t)}
@@ -347,7 +385,9 @@ export function venuesPage(content, origin, type = '') {
       ${compareTable(openVenues)}
     </div></section>` : ''}
     ${ctaBand('어느 공간이 맞을지 고민된다면', '행사 내용만 알려 주셔도 맞는 공간과 구성을 함께 제안합니다.', '', '견적 요청하기')}`;
-  return page({ content, origin, path: '/venues', title: t ? `${t}에 맞는 공간` : '공간 찾기', description: '메자닌 삼성, 북가좌, 한남, 응암(오픈 예정)의 건물 구성과 위치를 비교하고 행사 종류로 공간을 찾아보세요.', body, active: 'venues' });
+  const site = siteOf(content, origin);
+  const jsonLd = { '@type': 'ItemList', name: '메자닌 서울 대관 지점', itemListElement: venues.map((v, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site}/venues/${v.slug}`, name: v.name })) };
+  return page({ content, origin, path: '/venues', title: t ? `${t}에 맞는 공간` : '공간 찾기 · 서울 통건물 대관 지점 비교 (삼성동·북가좌동·한남동)', description: '메자닌 삼성(강남구 삼성동), 메자닌 북가좌(서대문구 북가좌동), 메자닌 한남(용산구 한남동), 메자닌 응암(오픈 예정)의 건물 구성과 위치, 가까운 역을 비교하고 행사 종류로 대관 공간을 찾아보세요.', body, active: 'venues', crumbs: [{ name: '공간 찾기', path: '/venues' }], jsonLd });
 }
 
 // ── 공간 상세 ─────────────────────────────────────────────────
@@ -356,9 +396,11 @@ export function venuePage(content, origin, v) {
   const coming = v.status === 'coming';
   const media = mediaOf(content, `venue:${v.slug}`);
   const cases = content.cases.filter((c) => c.venue === v.slug);
+  const rentals = RENTAL_PAGES.filter((r) => r.venues.some(([slug]) => slug === v.slug));
+  const faqs = venueFaqs(content, v, cases);
 
   const head = `<section class="vhead"><div class="wrap">
-    <p class="crumb"><a href="/venues">공간</a></p>
+    ${crumbNav([{ name: '공간 찾기', path: '/venues' }, { name: v.name, path: `/venues/${v.slug}` }])}
     <p class="en" lang="en">${esc(enName(v))}</p>
     <div class="vhead-row">
       <h1>${esc(v.name)}</h1>
@@ -390,8 +432,10 @@ export function venuePage(content, origin, v) {
     <div class="about-text">
       <h2>공간 소개</h2>
       <p>${esc(v.summary)}</p>
+      ${v.seo?.intro ? `<p>${esc(v.seo.intro)}</p>` : ''}
       ${v.features.length ? `<ul class="ticks">${v.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
       ${v.uses.length ? `<h3>잘 맞는 행사</h3><p class="tags">${v.uses.map((u) => `<span>${esc(u)}</span>`).join('')}</p>` : ''}
+      ${rentals.length ? `<h3>행사별 대관 안내</h3><p class="tags tags-link">${rentals.map((r) => `<a href="/rental/${esc(r.slug)}">${esc(r.h1)}</a>`).join('')}</p>` : ''}
     </div>
     ${!coming && (v.video || (v.drive_videos || []).length) ? `<div class="about-video">${v.video ? `<button type="button" class="yt" data-yt="${esc(v.video)}" aria-label="${esc(v.name)} 영상 재생"><img src="https://i.ytimg.com/vi/${esc(v.video)}/hqdefault.jpg" alt="" loading="lazy" width="480" height="360"><span class="play" aria-hidden="true"></span></button><p class="yt-cap">${esc(v.name)} 영상</p>` : ''}${driveVideos(v.drive_videos, v.name)}</div>` : ''}
   </div></section>`;
@@ -444,28 +488,46 @@ export function venuePage(content, origin, v) {
     ? ctaBand(`${esc(v.name)} 오픈 소식을<br>먼저 받아보세요`, '연락처를 남겨 두시면 대관이 열릴 때 가장 먼저 안내합니다.', v.slug, '오픈 알림 신청')
     : ctaBand(`${esc(v.name)} 대관을<br>검토 중이신가요`, '날짜와 대략의 규모만 알려 주셔도 견적을 준비할 수 있습니다.', v.slug);
 
-  const jsonLd = coming ? null : {
-    '@context': 'https://schema.org',
-    '@type': 'EventVenue',
-    name: v.name,
-    alternateName: v.name_en,
-    description: v.summary,
-    url: `${s.site_url || origin}/venues/${v.slug}`,
-    address: { '@type': 'PostalAddress', streetAddress: v.address, addressLocality: '서울', addressCountry: 'KR' },
-    ...(media[0] ? { image: `${s.site_url || origin}/media/${media[0].id}` } : {}),
-  };
+  const faqSec = faqs.length ? `<section class="sec" aria-labelledby="h-vfaq"><div class="wrap narrow">
+    <div class="sec-head"><h2 id="h-vfaq">${esc(v.name)} 자주 묻는 질문</h2></div>
+    <div class="faq">${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+  </div></section>` : '';
+
+  const site = siteOf(content, origin);
+  const jsonLd = [coming ? null : venueLd(content, site, v), faqLd(faqs)];
 
   return page({
-    content, origin, path: `/venues/${v.slug}`, title: `${v.name} 대관`, active: 'venues', jsonLd, image: ogImage(content, 'venue', v.slug),
-    description: `${v.name}${v.address ? ` (${v.address})` : ''}. ${v.headline}. ${v.uses.length ? v.uses.join(', ') + ' 대관 문의.' : ''}`,
-    body: head + photos + spec + about + floorGuide(content, v) + plan + access + caseSec + cta,
+    content, origin, path: `/venues/${v.slug}`, title: v.seo?.title || `${v.name} 대관`, active: 'venues', jsonLd, image: ogImage(content, 'venue', v.slug) || v.hero_image || '', imageAlt: v.name,
+    crumbs: [{ name: '공간 찾기', path: '/venues' }, { name: v.name, path: `/venues/${v.slug}` }],
+    description: v.seo?.description || `${v.name}${v.address ? ` (${v.address})` : ''}. ${v.headline}. ${v.uses.length ? v.uses.join(', ') + ' 대관 문의.' : ''}`,
+    body: head + photos + spec + about + floorGuide(content, v) + plan + access + caseSec + faqSec + cta,
   });
+}
+
+// 지점 정보로 만드는 지점별 자주 묻는 질문(관리자에서 지점 정보를 고치면 함께 바뀝니다)
+function venueFaqs(content, v, cases) {
+  if (v.status !== 'open') {
+    return [[`${josa(v.name, '은', '는')} 언제 오픈하나요?`, '지금 오픈을 준비하고 있습니다. 이 페이지에서 오픈 알림을 신청하시면 대관이 열릴 때 가장 먼저 연락드립니다.']];
+  }
+  const out = [];
+  const nm = v.name;
+  if (v.address) out.push([`${josa(nm, '은', '는')} 어디에 있나요?`, `${v.address}에 있습니다.${v.access.length ? ` ${v.access.map((a) => `${a.label} ${a.value}`).join(', ')}입니다.` : ''}`]);
+  const first = String(v.summary || '').split(/(?<=다\.)\s+/)[0];
+  if (first) out.push([`${nm}의 규모는 어느 정도인가요?`, `${first}${(v.buildings || []).length ? ' 동과 층별 면적은 이 페이지의 건물 구성 표에서 볼 수 있습니다.' : ''}`]);
+  const zones = (v.zone_options || []).filter((z) => !['건물 전체', '상담 후 결정'].includes(z));
+  if (zones.length > 1) out.push(['건물 일부만 빌릴 수 있나요?', `네. 건물 전체 대관뿐 아니라 ${zones.join(', ')}처럼 일부 공간만 쓰는 대관도 가능합니다. 문의할 때 쓰고 싶은 공간을 골라 주세요.`]);
+  else if (zones.length === 1) out.push(['공간을 다른 팀과 나눠 쓰나요?', `아니요. ${josa(nm, '은', '는')} ${josa(zones[0], '을', '를')} 한 팀이 단독으로 쓰는 방식으로 대관합니다.`]);
+  out.push(['주차가 되나요?', v.parking ? `${v.parking}까지 주차할 수 있습니다. 행사 차량 진입은 문의 시 함께 안내합니다.` : '주차와 행사 차량 진입은 문의 시 안내합니다. 가까운 지하철역을 이용하시면 편합니다.']);
+  if ((v.uses || []).length) out.push([`${nm}에서는 어떤 행사를 열 수 있나요?`, `${v.uses.join(', ')}에 잘 맞습니다.${cases.length ? ` 지금까지 ${cases.map((c) => c.title).join(', ')} 같은 행사가 열렸습니다.` : ''}`]);
+  out.push([`${nm} 대관 비용은 어떻게 되나요?`, '사용하는 동과 층, 날짜와 시간, 행사 성격에 따라 건별로 견적을 드립니다. 견적 요청을 남기시면 내용을 확인한 뒤 견적서를 보내드립니다.']);
+  return out;
 }
 
 // ── 대관 사례 ─────────────────────────────────────────────────
 export function casesPage(content, origin) {
   const venues = content.venues.filter((v) => content.cases.some((c) => c.venue === v.slug));
   const body = `<section class="phead"><div class="wrap">
+      ${crumbNav([{ name: '대관 사례', path: '/cases' }])}
       <p class="en" lang="en">CASES</p>
       <h1>대관 사례</h1>
       <p>메자닌에서 실제로 열린 행사입니다. 비슷한 행사를 준비하고 있다면 어떤 공간을 어떻게 썼는지 참고해 보세요.</p>
@@ -491,7 +553,7 @@ export function casesPage(content, origin) {
           ${fig ? `<div class="cdetail-fig">${fig}</div>` : ''}
           <div class="cdetail-body">
             <p class="case-meta">${v ? `<a href="/venues/${esc(v.slug)}">${esc(v.name)}</a>` : ''}${c.date ? `<span>${esc(c.date)}</span>` : ''}</p>
-            <h2>${esc(c.title)}</h2>
+            <h2><a href="/cases/${esc(c.id)}">${esc(c.title)}</a></h2>
             <p>${esc(c.summary)}</p>
             <dl class="rows rows-sm">
               ${c.type ? `<div><dt>행사 유형</dt><dd>${esc(c.type)}</dd></div>` : ''}
@@ -500,7 +562,8 @@ export function casesPage(content, origin) {
             </dl>
             ${driveVideos(c.drive_videos, c.title)}
             <p class="links">
-              ${v ? `<a class="arrow-link" href="/inquiry?venue=${esc(v.slug)}&type=${encodeURIComponent(c.type || '')}">비슷한 행사 문의 ${ARROW}</a>` : ''}
+              <a class="arrow-link" href="/cases/${esc(c.id)}">사례 자세히 보기 ${ARROW}</a>
+              ${v ? `<a class="text-link" href="/inquiry?venue=${esc(v.slug)}&type=${encodeURIComponent(c.type || '')}">비슷한 행사 문의</a>` : ''}
               ${c.link ? `<a class="text-link" href="${esc(c.link)}" target="_blank" rel="noopener">행사 안내 페이지</a>` : ''}
             </p>
           </div>
@@ -509,7 +572,9 @@ export function casesPage(content, origin) {
     </div></section>
     ${ctaBand('준비 중인 행사를<br>알려 주세요', '행사 성격에 맞는 공간과 구성을 함께 제안합니다.')}`;
   const firstCase = content.cases.find((c) => ogImage(content, 'case', c.id));
-  return page({ content, origin, path: '/cases', title: '대관 사례', description: '메자닌 삼성·북가좌·한남에서 열린 팝업, 마켓, 공연, 네트워킹 파티 사례.', body, active: 'cases', image: firstCase ? ogImage(content, 'case', firstCase.id) : '' });
+  const site = siteOf(content, origin);
+  const jsonLd = { '@type': 'ItemList', name: '메자닌 대관 사례', itemListElement: content.cases.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site}/cases/${c.id}`, name: c.title })) };
+  return page({ content, origin, path: '/cases', title: '대관 사례 · 팝업스토어·마켓·공연·파티 행사 사례', description: '메자닌 삼성·북가좌·한남에서 실제로 열린 팝업스토어, 마켓, 공연, 네트워킹 파티, 키즈 페스티벌 사례입니다. 어떤 공간을 어떻게 썼는지 참고해 보세요.', body, active: 'cases', crumbs: [{ name: '대관 사례', path: '/cases' }], jsonLd, image: firstCase ? ogImage(content, 'case', firstCase.id) : '' });
 }
 
 // ── 대관 문의 ─────────────────────────────────────────────────
@@ -605,7 +670,7 @@ export function inquiryPage(content, origin) {
       </aside>
     </div></section>
     <script type="application/json" id="venues-data">${JSON.stringify(venues).replace(/</g, '\\u003c')}</script>`;
-  return page({ content, origin, path: '/inquiry', title: '대관 문의·견적 요청', description: '메자닌 삼성·북가좌·한남 대관 문의와 견적 요청. 지점, 일정, 행사 내용을 남기면 견적서를 보내드립니다.', body, active: 'inquiry', scripts: ['/assets/js/inquiry.js'], bar: false });
+  return page({ content, origin, path: '/inquiry', title: '대관 문의 · 견적 요청', description: '메자닌 삼성·북가좌·한남 대관 문의와 견적 요청. 지점, 일정, 행사 내용을 남기면 견적서를 보내드리고, 고른 날짜가 비어 있는지 바로 알려 드립니다.', body, active: 'inquiry', crumbs: [{ name: '견적 요청', path: '/inquiry' }], scripts: ['/assets/js/inquiry.js'], bar: false });
 }
 
 // ── 내 문의 조회 ──────────────────────────────────────────────
@@ -633,9 +698,10 @@ export function myPage(content, origin) {
 export function guidePage(content, origin) {
   const ch = content.settings.channels;
   const body = `<section class="phead"><div class="wrap">
+      ${crumbNav([{ name: '이용 안내', path: '/guide' }])}
       <p class="en" lang="en">GUIDE</p>
       <h1>이용 안내</h1>
-      <p>대관 절차와 자주 받는 질문을 모았습니다.</p>
+      <p>대관 절차와 자주 받는 질문을 모았습니다. 행사를 준비하며 알아두면 좋은 내용은 <a class="text-link" href="/journal">대관 가이드</a>에 정리해 두었습니다.</p>
     </div></section>
     <section class="sec sec-tight" aria-labelledby="g-process"><div class="wrap">
       <div class="sec-head"><h2 id="g-process">대관 절차</h2></div>
@@ -663,12 +729,8 @@ export function guidePage(content, origin) {
       <div class="faq">${content.faqs.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
     </div></section>
     ${ctaBand('더 궁금한 점은 문의로 남겨 주세요', '문의 내용에 질문을 적어 주시면 담당자가 답변드립니다.')}`;
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: content.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-  };
-  return page({ content, origin, path: '/guide', title: '이용 안내', description: '메자닌 서울 대관 절차, 이용 안내, 자주 묻는 질문.', body, active: 'guide', jsonLd });
+  const jsonLd = faqLd(content.faqs);
+  return page({ content, origin, path: '/guide', title: '이용 안내 · 대관 절차와 자주 묻는 질문', description: '메자닌 서울 대관 절차와 이용 안내, 자주 묻는 질문입니다. 대관 비용이 정해지는 방식, 부분 대관, 사전 답사, 주차, 가까운 역, 견적서 확인 방법을 확인하세요.', body, active: 'guide', crumbs: [{ name: '이용 안내', path: '/guide' }], jsonLd });
 }
 
 export function notFoundPage(content, origin, path) {
@@ -679,3 +741,6 @@ export function notFoundPage(content, origin, path) {
     </div></section>`;
   return page({ content, origin, path, title: '페이지를 찾을 수 없습니다', body, noindex: true });
 }
+
+// 검색용 페이지(seo-pages.js)에서 함께 쓰는 조각
+export { ctaBand, caseCard, compareTable, statChips, stationBadge, shortAddr, mediaOf, imgTag, galBtn, hiddenItems, kindTag, driveVideos, short };

@@ -4,9 +4,68 @@ import { hashPassword, verifyPassword, validPassword, createSession, destroySess
 import { createInquiry } from './api-public.js';
 import { handleAdminMore } from './api-admin-more.js';
 import { folderIdFrom, listDriveFolder, DRIVE_ID } from './drive.js';
+import { renderPublic } from './render/router.js';
+import { siteOf, publicPaths, pingIndexNow, pathsForKey, canPing, INDEXNOW_KEY } from './seo.js';
+import { DEFAULT_ARTICLES, ARTICLE_CATEGORIES } from './seo-content.js';
 import { DEFAULTS, EVENT_TYPES, OPTION_LIST, BUDGETS, INQUIRY_STATUS, BOOKING_STATUS, QUOTE_STATUS, LEAD_STATUS, PARTNER_STATUS, HOST_STATUS, SETTLE_STATUS, PARTNER_MODELS } from './seed.js';
 
-const CONTENT_KEYS = { settings: 'object', venues: 'array', cases: 'array', faqs: 'array', guide: 'object', rates: 'array', host_notices: 'array' };
+const CONTENT_KEYS = { settings: 'object', venues: 'array', cases: 'array', faqs: 'array', guide: 'object', rates: 'array', host_notices: 'array', articles: 'array' };
+const CONTENT_DEFAULTS = { ...DEFAULTS, articles: DEFAULT_ARTICLES };
+
+// 대관 가이드 글 정리: 형식 확인과 길이 제한
+function cleanArticles(list) {
+  const seen = new Set();
+  const out = [];
+  for (const a of list) {
+    if (!a || typeof a !== 'object') continue;
+    const slug = String(a.slug || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{1,79}$/.test(slug)) throw new Error(`요청: 글 주소는 영문 소문자, 숫자, 하이픈으로 적어 주세요 (${clip(a.title || slug, 30)})`);
+    if (seen.has(slug)) throw new Error(`요청: 같은 글 주소가 두 번 있습니다 (${slug})`);
+    seen.add(slug);
+    if (!clip(a.title, 200)) throw new Error('요청: 제목이 비어 있는 글이 있습니다.');
+    const day = (d) => (isDate(d) ? d : '');
+    out.push({
+      slug,
+      title: clip(a.title, 120),
+      category: clip(a.category, 30),
+      date: day(a.date) || kstDate(),
+      updated: day(a.updated),
+      status: a.status === 'draft' ? 'draft' : 'published',
+      cover: clip(a.cover, 200),
+      cover_alt: clip(a.cover_alt, 120),
+      venues: (Array.isArray(a.venues) ? a.venues : []).map((x) => clip(x, 30)).filter(Boolean).slice(0, 8),
+      keywords: (Array.isArray(a.keywords) ? a.keywords : []).map((x) => clip(x, 40)).filter(Boolean).slice(0, 12),
+      summary: clip(a.summary, 400),
+      body: clip(a.body, 30000),
+      faq: (Array.isArray(a.faq) ? a.faq : []).map((x) => (Array.isArray(x) ? [clip(x[0], 200), clip(x[1], 1000)] : [clip(x?.q, 200), clip(x?.a, 1000)])).filter((x) => x[0] && x[1]).slice(0, 12),
+    });
+  }
+  return out;
+}
+
+// 공개 HTML에서 검색 결과에 쓰이는 값만 뽑습니다(관리자 → 검색 노출)
+function auditHtml(path, htmlText) {
+  const pick = (re) => { const m = htmlText.match(re); return m ? m[1] : ''; };
+  const unesc = (t) => String(t).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  const h1 = unesc(pick(/<h1[^>]*>([\s\S]*?)<\/h1>/).replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+  const ld = pick(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  let types = [];
+  try {
+    const g = JSON.parse(ld.replace(/\\u003c/g, '<'));
+    types = (g['@graph'] || [g]).map((x) => [].concat(x['@type'] || [])).flat();
+  } catch { types = []; }
+  const main = pick(/<main id="main">([\s\S]*?)<\/main>/).replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, '');
+  return {
+    path,
+    title: unesc(pick(/<title>([\s\S]*?)<\/title>/)),
+    description: unesc(pick(/<meta name="description" content="([^"]*)"/)),
+    canonical: pick(/<link rel="canonical" href="([^"]*)"/),
+    noindex: /<meta name="robots" content="noindex/.test(htmlText),
+    h1,
+    types: [...new Set(types)],
+    chars: main.length,
+  };
+}
 
 function calcQuote(itemsIn, discountIn, vatMode) {
   const items = (Array.isArray(itemsIn) ? itemsIn : []).slice(0, 60).map((it) => ({
@@ -121,8 +180,8 @@ export async function handleAdminApi(request, env, ctx, url) {
   if (p === '/bootstrap' && method === 'GET') {
     return json({
       ok: true, admin,
-      content: { settings: content.settings, venues: content.venues, cases: content.cases, faqs: content.faqs, guide: content.guide, rates: content.rates, host_notices: content.host_notices },
-      enums: { EVENT_TYPES, OPTION_LIST, BUDGETS, INQUIRY_STATUS, BOOKING_STATUS, QUOTE_STATUS, LEAD_STATUS, PARTNER_STATUS, HOST_STATUS, SETTLE_STATUS, PARTNER_MODELS },
+      content: { settings: content.settings, venues: content.venues, cases: content.cases, faqs: content.faqs, guide: content.guide, rates: content.rates, host_notices: content.host_notices, articles: content.articles },
+      enums: { ARTICLE_CATEGORIES, EVENT_TYPES, OPTION_LIST, BUDGETS, INQUIRY_STATUS, BOOKING_STATUS, QUOTE_STATUS, LEAD_STATUS, PARTNER_STATUS, HOST_STATUS, SETTLE_STATUS, PARTNER_MODELS },
     });
   }
 
@@ -436,19 +495,46 @@ export async function handleAdminApi(request, env, ctx, url) {
   if ((m = p.match(/^\/content\/([a-z_]+)$/)) && CONTENT_KEYS[m[1]]) {
     const key = m[1];
     if (method === 'PUT') {
-      const b = await readJson(request, 400_000);
-      const v = b.value;
+      const b = await readJson(request, 600_000);
+      let v = b.value;
       const ok = CONTENT_KEYS[key] === 'array' ? Array.isArray(v) : v && typeof v === 'object' && !Array.isArray(v);
       if (!ok) return fail(400, '저장할 내용의 형식이 올바르지 않습니다.');
       if (key === 'venues' && !v.every((x) => x && /^[a-z0-9-]{2,30}$/.test(x.slug || '') && x.name)) return fail(400, '지점마다 주소용 영문 이름(slug)과 지점명이 필요합니다.');
+      if (key === 'articles') {
+        try { v = cleanArticles(v); } catch (e) { return fail(400, String(e.message || e).replace(/^요청: /, '')); }
+      }
       await setContent(env, key, v);
+      // 바뀐 페이지를 네이버·빙 등 검색엔진에 바로 알립니다(대표 주소가 https 도메인일 때만)
+      const site = siteOf({ settings: key === 'settings' ? v : content.settings }, url.origin);
+      if (canPing(site)) {
+        const fresh = await getContent(env, true);
+        ctx.waitUntil(pingIndexNow(site, pathsForKey(fresh, key)).catch(() => {}));
+      }
       return json({ ok: true });
     }
     if (method === 'DELETE') {
       await env.DB.prepare('DELETE FROM content WHERE k=?').bind(key).run();
       bustContent();
-      return json({ ok: true, value: DEFAULTS[key] });
+      return json({ ok: true, value: CONTENT_DEFAULTS[key] });
     }
+  }
+
+  // ── 검색 노출 ──────────────────────────────────────────────
+  if (p === '/seo/audit' && method === 'GET') {
+    const site = siteOf(content, url.origin);
+    const rows = [];
+    for (const path of publicPaths(content)) {
+      const h = renderPublic(content, site, path, new URL(site + path));
+      if (h) rows.push(auditHtml(path, h));
+    }
+    return json({ ok: true, site, can_ping: canPing(site), key: INDEXNOW_KEY, rows });
+  }
+  if (p === '/seo/ping' && method === 'POST') {
+    const site = siteOf(content, url.origin);
+    if (!canPing(site)) return fail(400, '대표 주소가 https로 시작하는 실제 도메인일 때만 알릴 수 있습니다. 설정 → 대표 주소를 확인해 주세요.');
+    if (!(await rateLimit(env, `seo-ping:${admin.id}`, 6, 3600))) return fail(429, '한 시간에 여섯 번까지 보낼 수 있습니다. 잠시 뒤 다시 시도해 주세요.');
+    const r = await pingIndexNow(site, publicPaths(content));
+    return json({ ok: true, ...r });
   }
 
   // ── 사진 ───────────────────────────────────────────────────

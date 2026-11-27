@@ -284,3 +284,26 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .card > h2 .head-actions { margin-left: auto; }
 code { font-size: .82em; background: #f2f4f3; padding: 1px 5px; border-radius: 4px; }
 @media (max-width: 700px) { .mini-cols { grid-template-columns: 1fr; } }
+
+/* 검색 노출·대관 가이드 글 */
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88rem; line-height: 1.65; }
+.checks-row { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; }
+.cover-prev img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 1px solid var(--line); margin-bottom: 12px; }
+.serp { padding: 4px 2px; }
+.serp-url { font-size: .8rem; color: #4d5156; }
+.serp-title { color: #1a0dab; font-size: 1.02rem; font-weight: 500; line-height: 1.4; margin-top: 2px; }
+.serp-desc { font-size: .86rem; color: #4d5156; line-height: 1.55; margin-top: 3px; }
+.seo-tbl td { vertical-align: top; }
+.seo-tbl td:first-child { white-space: nowrap; }
+.seo-tbl td:first-child a { color: var(--point); font-weight: 600; }
+.seo-warn { display: inline-block; margin-top: 4px; padding: 1px 7px; background: var(--warn-tint); color: var(--warn); font-size: .76rem; font-weight: 700; }
+.seo-urls div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.seo-urls div:last-child { border-bottom: 0; }
+.seo-urls dt { color: var(--sub); }
+.seo-urls dd a { color: var(--point); word-break: break-all; }
+.seo-checks li { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.seo-checks li:last-child { border-bottom: 0; }
+.seo-checks p { margin: 4px 0 0 24px; }
+.seo-tips { display: grid; gap: 8px; font-size: .92rem; }
+.seo-tips li { padding-left: 14px; position: relative; }
+.seo-tips li::before { content: ''; position: absolute; left: 0; top: .7em; width: 5px; height: 5px; background: var(--point); border-radius: 50%; }
