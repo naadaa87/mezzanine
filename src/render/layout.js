@@ -23,6 +23,9 @@ export const defaultShareImage = (content) => {
   return m && m.length ? `/media/${m[0].id}` : '/assets/img/og.png';
 };
 
+// 네이버 서치어드바이저 소유 확인(https://mezzanine.life, 2026-11-29). 관리자 → 검색 노출에 값을 넣으면 그 값이 우선
+const NAVER_VERIFY = 'f05aa092645a089ebe3efc10f6c3625c32a01490';
+
 // 첫 화면(홈) 제목. 검색 결과 제목으로 보이므로 브랜드와 핵심 검색어를 함께 둡니다.
 export const HOME_TITLE = '메자닌 서울 | 서울 통건물 대관 · 팝업스토어 · 행사 · 파티 · 전시 공간';
 
@@ -46,7 +49,7 @@ export function page({ content, origin, path, title, description, body, active =
 <meta name="description" content="${esc(desc)}">
 <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'}">
 ${seo.google ? `<meta name="google-site-verification" content="${esc(seo.google)}">` : ''}
-${seo.naver ? `<meta name="naver-site-verification" content="${esc(seo.naver)}">` : ''}
+<meta name="naver-site-verification" content="${esc(seo.naver || NAVER_VERIFY)}">
 ${seo.bing ? `<meta name="msvalidate.01" content="${esc(seo.bing)}">` : ''}
 <link rel="canonical" href="${esc(site + path)}">
 <meta property="og:type" content="${type === 'article' ? 'article' : 'website'}">
