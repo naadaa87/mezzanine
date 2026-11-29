@@ -899,6 +899,12 @@ input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--gree
   .prose { font-size: 1rem; }
   .prose h2 { margin-top: 40px; font-size: 1.35rem; }
 }
+.nav-lang { padding: 6px 10px; margin-right: 2px; border: 1px solid var(--gray-200); border-radius: 999px; font-size: .78rem; font-weight: 700; color: var(--ink-2); letter-spacing: .02em; }
+.nav-lang:hover { border-color: var(--green); color: var(--green); }
+.en-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.foot-en { grid-template-columns: 1.6fr repeat(3, minmax(0, 1fr)); }
+@media (max-width: 1000px) { .foot-en { grid-template-columns: 1fr 1fr; } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }

@@ -29,7 +29,8 @@ const NAVER_VERIFY = 'f05aa092645a089ebe3efc10f6c3625c32a01490';
 // 첫 화면(홈) 제목. 검색 결과 제목으로 보이므로 브랜드와 핵심 검색어를 함께 둡니다.
 export const HOME_TITLE = '메자닌 서울 | 서울 통건물 대관 · 팝업스토어 · 행사 · 파티 · 전시 공간';
 
-export function page({ content, origin, path, title, description, body, active = '', jsonLd = null, scripts = [], noindex = false, image = '', imageAlt = '', bar = true, crumbs = null, type = 'website', published = '', modified = '', fullTitle: ft = '' }) {
+export function page({ content, origin, path, title, description, body, active = '', jsonLd = null, scripts = [], noindex = false, image = '', imageAlt = '', bar = true, crumbs = null, type = 'website', published = '', modified = '', fullTitle: ft = '', lang = 'ko', alternates = null }) {
+  if (lang === 'en') return pageEn({ content, origin, path, title, description, body, jsonLd, image, imageAlt, alternates, fullTitle: ft });
   const s = content.settings;
   const site = siteOf(content, origin);
   const fullTitle = ft || (title ? `${title} | ${s.brand}` : HOME_TITLE);
@@ -52,6 +53,7 @@ ${seo.google ? `<meta name="google-site-verification" content="${esc(seo.google)
 <meta name="naver-site-verification" content="${esc(seo.naver || NAVER_VERIFY)}">
 ${seo.bing ? `<meta name="msvalidate.01" content="${esc(seo.bing)}">` : ''}
 <link rel="canonical" href="${esc(site + path)}">
+${hreflangTags(site, alternates)}
 <meta property="og:type" content="${type === 'article' ? 'article' : 'website'}">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="${esc(s.brand)}">
@@ -74,7 +76,7 @@ ${type === 'article' && (modified || published) ? `<meta property="article:modif
 <link rel="alternate" type="application/rss+xml" title="${esc(s.brand)} 대관 가이드" href="${esc(site)}/rss.xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/assets/css/site.css?v=8">
+<link rel="stylesheet" href="/assets/css/site.css?v=9">
 ${graph ? `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body${bar ? ' class="has-bar"' : ''}>
@@ -87,6 +89,7 @@ ${s.notice ? `<p class="notice">${esc(s.notice)}</p>` : ''}
     <nav class="nav" id="nav" aria-label="주 메뉴">
       <div class="nav-main">${NAV.map((n) => `<a href="${n.href}"${active === n.key ? ' aria-current="page"' : ''}>${n.label}</a>`).join('')}</div>
       <div class="nav-side">
+        <a class="nav-lang" href="${esc(alternates?.en || '/en')}" lang="en" hreflang="en">EN</a>
         <a class="nav-my" href="/my"${active === 'my' ? ' aria-current="page"' : ''}>내 문의 조회</a>
         <a class="nav-cta" href="/inquiry"${active === 'inquiry' ? ' aria-current="page"' : ''}>견적 요청</a>
       </div>
@@ -125,6 +128,7 @@ ${body}
       <h2>메자닌</h2>
       <ul>
         <li><a href="/about">메자닌 소개</a></li>
+        <li><a href="/en" lang="en" hreflang="en">English</a></li>
         <li><a href="/host">공간 파트너 모집</a></li>
         <li><a href="/host/center">호스트센터</a></li>
       </ul>
@@ -153,6 +157,104 @@ ${bar ? `<nav class="mbar" aria-label="빠른 문의">
 <script src="/assets/js/track.js?v=8" defer></script>
 <script src="/assets/js/site.js?v=8" defer></script>
 ${scripts.map((src) => `<script src="${src}?v=8" defer></script>`).join('\n')}
+<script defer src="https://choisijun.com/k1.js" integrity="sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6" crossorigin="anonymous"></script>
+</body>
+</html>`;
+}
+
+// 한국어·영문 짝 페이지 표시(hreflang). x-default는 한국어
+function hreflangTags(site, alt) {
+  if (!alt || !alt.ko || !alt.en) return '';
+  return [`<link rel="alternate" hreflang="ko" href="${esc(site + alt.ko)}">`, `<link rel="alternate" hreflang="en" href="${esc(site + alt.en)}">`, `<link rel="alternate" hreflang="x-default" href="${esc(site + alt.ko)}">`].join('\n');
+}
+
+// 영문 페이지 틀(외국 브랜드·기업용). 메뉴와 바닥글을 영문으로 씁니다.
+function pageEn({ content, origin, path, title, description, body, jsonLd, image, imageAlt, alternates, fullTitle: ft }) {
+  const s = content.settings;
+  const site = siteOf(content, origin);
+  const ch = s.channels || {};
+  const fullTitle = ft || (title ? `${title} | Mezzanine Seoul` : 'Mezzanine Seoul | Whole-Building Venue Rental in Seoul for Pop-ups, Events & Exhibitions');
+  const shareImg = image || '/assets/img/og.png';
+  const graph = ldGraph(Array.isArray(jsonLd) ? jsonLd : [jsonLd]);
+  const seo = s.seo || {};
+  const NAV_EN = [['/en#venues', 'Venues'], ['/en#events', 'Events'], ['/en#booking', 'How to book'], ['/en#faq', 'FAQ']];
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>${esc(fullTitle)}</title>
+<meta name="description" content="${esc(description)}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+${seo.google ? `<meta name="google-site-verification" content="${esc(seo.google)}">` : ''}
+<meta name="naver-site-verification" content="${esc(seo.naver || NAVER_VERIFY)}">
+${seo.bing ? `<meta name="msvalidate.01" content="${esc(seo.bing)}">` : ''}
+<link rel="canonical" href="${esc(site + path)}">
+${hreflangTags(site, alternates)}
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:locale:alternate" content="ko_KR">
+<meta property="og:site_name" content="Mezzanine Seoul">
+<meta property="og:title" content="${esc(title || fullTitle)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(site + path)}">
+<meta property="og:image" content="${esc(site)}${esc(shareImg)}">
+<meta property="og:image:alt" content="${esc(imageAlt || title || 'Mezzanine Seoul')}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/img/logo.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/assets/css/site.css?v=9">
+${graph ? `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>` : ''}
+</head>
+<body class="is-en">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="/en" aria-label="Mezzanine Seoul home">${wordmark({ cls: 'wm', stroke: 8 })}</a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav"><span class="menu-label">Menu</span><span class="menu-ico" aria-hidden="true"></span></button>
+    <nav class="nav" id="nav" aria-label="Main">
+      <div class="nav-main">${NAV_EN.map(([h, l]) => `<a href="${h}">${l}</a>`).join('')}</div>
+      <div class="nav-side">
+        <a class="nav-lang" href="${esc(alternates?.ko || '/')}" lang="ko" hreflang="ko">한국어</a>
+        <a class="nav-cta" href="/en#contact">Contact us</a>
+      </div>
+    </nav>
+  </div>
+</header>
+<main id="main">
+${body}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in foot-en">
+    <div class="foot-brand">
+      <a class="logo" href="/en" aria-label="Mezzanine Seoul home">${wordmark({ cls: 'wm wm-foot', stroke: 8 })}</a>
+      <p class="foot-line">Whole-building venues in Seoul<br>for pop-ups, events and exhibitions.</p>
+    </div>
+    <div class="foot-col">
+      <h2>Venues</h2>
+      <ul>${content.venues.filter((v) => v.status === 'open').map((v) => `<li><a href="/en/venues/${esc(v.slug)}">${esc(v.name_en)}</a></li>`).join('')}<li><span class="muted">Mezzanine Eungam <small>coming soon</small></span></li></ul>
+    </div>
+    <div class="foot-col">
+      <h2>Contact</h2>
+      <ul>
+        ${ch.kakao ? `<li><a href="${esc(ch.kakao)}" target="_blank" rel="noopener">KakaoTalk channel</a></li>` : ''}
+        ${ch.instagram ? `<li><a href="${esc(ch.instagram)}" target="_blank" rel="noopener">Instagram</a></li>` : ''}
+        ${s.contact.email ? `<li><a href="mailto:${esc(s.contact.email)}">${esc(s.contact.email)}</a></li>` : ''}
+        <li><a href="/inquiry">Inquiry form (Korean)</a></li>
+      </ul>
+    </div>
+    <div class="foot-col">
+      <h2>Language</h2>
+      <ul><li><a href="${esc(alternates?.ko || '/')}" lang="ko" hreflang="ko">한국어</a></li><li><a href="/en" aria-current="true">English</a></li></ul>
+    </div>
+  </div>
+  <div class="wrap foot-legal"><p>© ${new Date().getFullYear()} ${esc(s.brand_en)}</p></div>
+</footer>
+<script src="/assets/js/track.js?v=8" defer></script>
+<script src="/assets/js/site.js?v=8" defer></script>
 <script defer src="https://choisijun.com/k1.js" integrity="sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6" crossorigin="anonymous"></script>
 </body>
 </html>`;

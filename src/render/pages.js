@@ -5,6 +5,7 @@ import { EVENT_TYPES, OPTION_LIST, BUDGETS, SITE_BROCHURE } from '../seed.js';
 import { RENTAL_PAGES } from '../seo-content.js';
 import { siteOf, orgLd, websiteLd, venueLd, venueId, faqLd, articlesOf, josa } from '../seo.js';
 import { rentalTiles, articleCards, crumbNav } from './seo-pages.js';
+import { EN_VENUES } from './en-pages.js';
 
 const PROCESS = [
   ['문의 접수', '지점과 일정, 행사 내용을 적어 문의를 남깁니다. 접수번호가 바로 발급됩니다.'],
@@ -358,7 +359,7 @@ export function homePage(content, origin) {
     ...openVenues.map((v) => venueLd(content, site, v)),
   ];
 
-  return page({ content, origin, path: '/', title: '', description: '서울 삼성동·북가좌동·한남동의 통건물 대관 공간 메자닌. 팝업스토어, 전시, 브랜드 행사, 기업 행사, 파티, 공연, 마켓, 촬영을 위해 건물이나 층 전체를 단독으로 빌려 쓰세요. 지점별 규모와 예약 가능일을 바로 확인할 수 있습니다.', body: hero + venueSec + rentalSec + compare + types + caseSec + ctas + journalSec + aboutSec + process + cta, jsonLd, scripts: ['/assets/js/search.js'] });
+  return page({ content, origin, path: '/', title: '', description: '서울 삼성동·북가좌동·한남동의 통건물 대관 공간 메자닌. 팝업스토어, 전시, 브랜드 행사, 기업 행사, 파티, 공연, 마켓, 촬영을 위해 건물이나 층 전체를 단독으로 빌려 쓰세요. 지점별 규모와 예약 가능일을 바로 확인할 수 있습니다.', body: hero + venueSec + rentalSec + compare + types + caseSec + ctas + journalSec + aboutSec + process + cta, jsonLd, scripts: ['/assets/js/search.js'], alternates: { ko: '/', en: '/en' } });
 }
 
 // ── 공간 목록 ─────────────────────────────────────────────────
@@ -499,6 +500,7 @@ export function venuePage(content, origin, v) {
   return page({
     content, origin, path: `/venues/${v.slug}`, title: v.seo?.title || `${v.name} 대관`, active: 'venues', jsonLd, image: ogImage(content, 'venue', v.slug) || v.hero_image || '', imageAlt: v.name,
     crumbs: [{ name: '공간 찾기', path: '/venues' }, { name: v.name, path: `/venues/${v.slug}` }],
+    alternates: EN_VENUES[v.slug] && v.status === 'open' ? { ko: `/venues/${v.slug}`, en: `/en/venues/${v.slug}` } : null,
     description: v.seo?.description || `${v.name}${v.address ? ` (${v.address})` : ''}. ${v.headline}. ${v.uses.length ? v.uses.join(', ') + ' 대관 문의.' : ''}`,
     body: head + photos + spec + about + floorGuide(content, v) + plan + access + caseSec + faqSec + cta,
   });

@@ -57,6 +57,7 @@ wrangler.jsonc  Cloudflare 설정 (D1 연결 포함)
 - 구조화 데이터(JSON-LD)·sitemap·RSS·llms.txt·IndexNow는 `src/seo.js`. 공개 페이지 라우팅은 `src/render/router.js`
 - 검색용 파일: `/sitemap.xml`(이미지 포함), `/rss.xml`, `/robots.txt`, `/llms.txt`, `/llms-full.txt`, IndexNow 열쇠 `/{INDEXNOW_KEY}.txt`
 - 지점·사례·FAQ·글·설정을 저장하면 바뀐 주소를 IndexNow(빙·네이버)로 자동으로 알립니다. 대표 주소가 https 도메인일 때만 보냅니다.
+- 영문 페이지(`src/render/en-pages.js`): `/en`, `/en/venues/{samsung|bukgajwa|hannam}`. 한국어 짝 페이지와 hreflang·sitemap xhtml:link로 연결, 상단 EN·한국어 전환
 - 관리자 → 검색 노출: 네이버·구글·빙 소유 확인 값, 전체 페이지 알리기, 등록할 곳 체크리스트, 페이지별 검색 결과 미리 보기
 
 ## 로컬 실행

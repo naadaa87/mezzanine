@@ -5,6 +5,7 @@ import { brochurePage, hostPage } from './growth.js';
 import { rentalIndexPage, rentalPage, journalPage, articlePage, aboutPage, casePage } from './seo-pages.js';
 import { rentalBy } from '../seo-content.js';
 import { articleBy } from '../seo.js';
+import { enHomePage, enVenuePage } from './en-pages.js';
 
 // 공개 페이지 HTML. 없는 주소면 null
 export function renderPublic(content, origin, p, url = new URL('https://x/')) {
@@ -32,6 +33,11 @@ export function renderPublic(content, origin, p, url = new URL('https://x/')) {
   if ((m = p.match(/^\/journal\/([a-z0-9-]+)$/))) {
     const a = articleBy(content, m[1]);
     return a ? articlePage(content, origin, a) : null;
+  }
+  if (p === '/en') return enHomePage(content, origin);
+  if ((m = p.match(/^\/en\/venues\/([a-z0-9-]+)$/))) {
+    const v = content.venues.find((x) => x.slug === m[1]);
+    return v ? enVenuePage(content, origin, v) : null;
   }
   if (p === '/inquiry') return inquiryPage(content, origin);
   if (p === '/guide') return guidePage(content, origin);

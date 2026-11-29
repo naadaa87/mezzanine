@@ -3,6 +3,9 @@
 import { esc } from './util.js';
 import { RENTAL_PAGES, DEFAULT_ARTICLES } from './seo-content.js';
 
+// 영문 짝 페이지(한국어 주소 → 영문 주소). en-pages.js의 EN_VENUES와 맞춥니다
+export const EN_PAIRS = { '/': '/en', '/venues/samsung': '/en/venues/samsung', '/venues/bukgajwa': '/en/venues/bukgajwa', '/venues/hannam': '/en/venues/hannam' };
+
 // 검색엔진에 새 주소를 알릴 때 쓰는 IndexNow 열쇠. 공개해도 되는 값이며, /{열쇠}.txt 로 내려줍니다.
 export const INDEXNOW_KEY = '349c1e0f6db0da93aca1c83b96c0fd09';
 // 코드로 바꾼 페이지의 마지막 수정일(sitemap lastmod). 페이지 구성을 크게 바꾸면 같이 고칩니다.
@@ -262,6 +265,7 @@ export function publicPaths(content) {
     '/cases', ...content.cases.map((c) => `/cases/${c.id}`),
     '/journal', ...articlesOf(content).map((a) => `/journal/${a.slug}`),
     '/guide', '/brochure', '/inquiry', '/host',
+    ...Object.values(EN_PAIRS),
   ];
 }
 
@@ -302,7 +306,16 @@ export function sitemapXml(content, site, contentDates = {}) {
   add('/brochure', base, [], '0.6');
   add('/inquiry', base, [], '0.6');
   add('/host', base, [], '0.4');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${rows.join('\n')}\n</urlset>\n`;
+  for (const [ko, en] of Object.entries(EN_PAIRS)) add(en, base, [], '0.6');
+  // 한국어·영문 짝은 서로 가리키는 xhtml:link를 붙입니다
+  const alt = (ko, en) => `<xhtml:link rel="alternate" hreflang="ko" href="${xmlEsc(site + ko)}"/><xhtml:link rel="alternate" hreflang="en" href="${xmlEsc(site + en)}"/><xhtml:link rel="alternate" hreflang="x-default" href="${xmlEsc(site + ko)}"/>`;
+  const out = rows.map((r) => {
+    const loc = (r.match(/<loc>([^<]+)<\/loc>/) || [])[1] || '';
+    const path = loc.replace(site, '') || '/';
+    const ko = Object.keys(EN_PAIRS).find((k) => k === path || EN_PAIRS[k] === path);
+    return ko ? r.replace('</url>', `${alt(ko, EN_PAIRS[ko])}</url>`) : r;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${out.join('\n')}\n</urlset>\n`;
 }
 
 const rfc822 = (d) => new Date(`${d}T09:00:00+09:00`).toUTCString();
@@ -381,6 +394,12 @@ export function llmsTxt(content, site, full = false) {
       L.push('', `## ${a.title}`, '', `${site}/journal/${a.slug}`, '', a.summary, '', markdownToText(a.body));
     }
   }
+  L.push('');
+  L.push('## English', '');
+  L.push(`- [Mezzanine Seoul (English)](${site}/en): Whole-building venue rental in Seoul for pop-up stores, exhibitions, launches, corporate events and parties. Venues in Samseong-dong (Gangnam), Bukgajwa-dong (Seodaemun) and Hannam-dong (Yongsan). Each booking is quoted individually.`);
+  L.push(`- [Mezzanine Samsung](${site}/en/venues/samsung): three linked buildings around a courtyard, about 200 pyeong, 5 min walk from Samseong Jungang Station (Line 9).`);
+  L.push(`- [Mezzanine Bukgajwa](${site}/en/venues/bukgajwa): three buildings, about 340 pyeong, basement live venue with LED backdrop, 85-pyeong rooftop, about 10 min walk from Jeungsan Station (Line 6), parking for up to 7 cars.`);
+  L.push(`- [Mezzanine Hannam](${site}/en/venues/hannam): private 100-pyeong lower ground floor on Hannam-daero, 30 m deep, 2.8 m ceiling, near Hangangjin Station (Line 6) exit 2.`);
   L.push('');
   L.push('## 주요 페이지', '');
   L.push(`- [메자닌 소개](${site}/about)`);

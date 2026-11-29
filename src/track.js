@@ -15,7 +15,7 @@ const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|kakaotalk-scrap|
 // 집계할 공개 페이지만 고릅니다
 export function trackable(path) {
   if (path === '/') return true;
-  return /^\/(venues(\/[a-z0-9-]+)?|cases(\/[A-Za-z0-9_-]+)?|rental(\/[a-z0-9-]+)?|journal(\/[a-z0-9-]+)?|about|guide|inquiry|brochure|host|my)$/.test(path);
+  return /^\/(venues(\/[a-z0-9-]+)?|cases(\/[A-Za-z0-9_-]+)?|rental(\/[a-z0-9-]+)?|journal(\/[a-z0-9-]+)?|en(\/venues\/[a-z0-9-]+)?|about|guide|inquiry|brochure|host|my)$/.test(path);
 }
 
 export function deviceOf(ua) {
