@@ -76,7 +76,7 @@ ${type === 'article' && (modified || published) ? `<meta property="article:modif
 <link rel="alternate" type="application/rss+xml" title="${esc(s.brand)} 대관 가이드" href="${esc(site)}/rss.xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/assets/css/site.css?v=9">
+<link rel="stylesheet" href="/assets/css/site.css?v=10">
 ${graph ? `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body${bar ? ' class="has-bar"' : ''}>
@@ -145,6 +145,7 @@ ${body}
       </ul>
     </div>
   </div>
+  ${familyLinks()}
   <div class="wrap foot-legal">
     ${businessLine(s.business)}
     <p lang="en">© ${new Date().getFullYear()} ${esc(s.brand_en)}</p>
@@ -206,7 +207,7 @@ ${hreflangTags(site, alternates)}
 <link rel="apple-touch-icon" href="/assets/img/logo.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="/assets/css/site.css?v=9">
+<link rel="stylesheet" href="/assets/css/site.css?v=10">
 ${graph ? `<script type="application/ld+json">${JSON.stringify(graph).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
 <body class="is-en">
@@ -251,6 +252,7 @@ ${body}
       <ul><li><a href="${esc(alternates?.ko || '/')}" lang="ko" hreflang="ko">한국어</a></li><li><a href="/en" aria-current="true">English</a></li></ul>
     </div>
   </div>
+  ${familyLinks(true)}
   <div class="wrap foot-legal"><p>© ${new Date().getFullYear()} ${esc(s.brand_en)}</p></div>
 </footer>
 <script src="/assets/js/track.js?v=8" defer></script>
@@ -258,6 +260,22 @@ ${body}
 <script defer src="https://choisijun.com/k1.js" integrity="sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6" crossorigin="anonymous"></script>
 </body>
 </html>`;
+}
+
+// 패밀리 사이트: 한국어·영문 바닥글에 함께 보입니다. 추가·수정은 이 목록에서 합니다. [이름, 설명, 영문 이름, 영문 설명, 주소]
+const FAMILY = [
+  ['메가스팟', '대형 행사장 대관', 'Megaspot', 'Large event venues', 'https://megaspot.kr'],
+  ['소셜팩토리', '모임공간·코워킹', 'Social Factory', 'Meeting rooms & coworking', 'https://socialfactory.co.kr'],
+  ['플레이션', '게임파티룸', 'Playtion', 'Game party rooms', 'https://playtion.kr'],
+  ['밍글카페', '24시간 무인 디저트카페', 'Mingle Cafe', '24-hour self-service dessert cafe', 'https://hellomingle.kr'],
+  ['최시준', '개인 홈페이지', 'Choi Sijun', 'Personal website', 'https://choisijun.com'],
+];
+
+function familyLinks(en = false) {
+  return `<nav class="wrap foot-family" aria-label="${en ? 'Family sites' : '패밀리 사이트'}">
+    <h2>${en ? 'Family sites' : '패밀리 사이트'}</h2>
+    <ul>${FAMILY.map(([ko, d, name, desc, url]) => `<li><a href="${url}" target="_blank" rel="noopener"><b>${esc(en ? name : ko)}</b><span>${esc(en ? desc : d)}</span></a></li>`).join('')}</ul>
+  </nav>`;
 }
 
 function businessLine(b = {}) {

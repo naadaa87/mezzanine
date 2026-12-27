@@ -258,6 +258,16 @@ button { cursor: pointer; }
 .foot-col a { color: var(--ink-2); }
 .foot-col a:hover { color: var(--green); }
 .foot-col small { color: var(--sub); }
+.foot-family { display: flex; align-items: baseline; gap: 12px 28px; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); }
+.foot-family h2 { flex: none; font-size: .9rem; font-weight: 800; color: var(--ink); }
+.foot-family ul { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.foot-family a { display: inline-flex; align-items: baseline; gap: 6px; }
+.foot-family b { font-weight: 600; color: var(--ink-2); }
+.foot-family span { font-size: .8rem; color: var(--sub); }
+.foot-family a:hover b { color: var(--green); }
+@media (max-width: 1000px) { .foot-family { flex-direction: column; } }
+@media (max-width: 560px) { .foot-family ul { flex-direction: column; } }
+.foot-family + .foot-legal { margin-top: 20px; }
 .foot-legal { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--sub); font-size: .8rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .foot-legal p[lang='en'] { letter-spacing: .06em; }
 
