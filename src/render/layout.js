@@ -264,6 +264,7 @@ ${body}
 
 // 패밀리 사이트: 한국어·영문 바닥글에 함께 보입니다. 추가·수정은 이 목록에서 합니다. [이름, 설명, 영문 이름, 영문 설명, 주소]
 const FAMILY = [
+  ['주식회사 블랭크', '공실개발·공간 운영', 'BLANK Inc.', 'Space development company', 'https://blankgroup.kr'],
   ['메가스팟', '대형 행사장 대관', 'Megaspot', 'Large event venues', 'https://megaspot.kr'],
   ['소셜팩토리', '모임공간·코워킹', 'Social Factory', 'Meeting rooms & coworking', 'https://socialfactory.co.kr'],
   ['플레이션', '게임파티룸', 'Playtion', 'Game party rooms', 'https://playtion.kr'],
