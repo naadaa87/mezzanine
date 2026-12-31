@@ -2,6 +2,7 @@ import { json, fail, readJson, clip, normPhone, isDate, isTime, toInt, nowIso, k
 import { ensureSchema, getContent, setContent, bustContent, logActivity, rateLimit, processPendingMedia } from './db.js';
 import { hashPassword, verifyPassword, validPassword, createSession, destroySession, currentAdmin, sameOrigin } from './auth.js';
 import { createInquiry } from './api-public.js';
+import { ssoTicketOk, ssoGo } from './family-sso.js';
 import { handleAdminMore } from './api-admin-more.js';
 import { folderIdFrom, listDriveFolder, DRIVE_ID } from './drive.js';
 import { renderPublic } from './render/router.js';
@@ -126,6 +127,11 @@ export async function handleAdminApi(request, env, ctx, url) {
     await ensureSchema(env);
   } catch {
     return fail(503, '데이터베이스(D1)가 아직 연결되지 않았습니다. Cloudflare에서 DB 바인딩을 확인해 주세요.');
+  }
+  // choisijun.com 통합 관리자 로그인: 다른 사이트에서 오는 요청이라 서명된 표로 확인하고, 대표(owner) 계정으로 엽니다
+  if (p === '/sso' && method === 'POST') {
+    const owner = (await ssoTicketOk(request, 'mezzanine')) && (await env.DB.prepare("SELECT id FROM admins WHERE role='owner' ORDER BY id LIMIT 1").first());
+    return ssoGo('/admin/', owner ? [await createSession(env, request, owner.id)] : []);
   }
   if (method !== 'GET' && !sameOrigin(request)) return fail(403, '허용되지 않은 요청입니다.');
   const ip = clientIp(request);
